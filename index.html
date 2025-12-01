@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Tracker</title>
+  <style>
+      /* OPTIMIZED CSS */
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #333; min-height: 100vh; }
+      .bg-anim { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%); }
+      .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+      
+      /* Header & Cards */
+      .header { background: white; padding: 15px 25px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+      .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+      
+      /* Grid Layout */
+      .content-grid { display: grid; grid-template-columns: 1fr 1fr 300px; gap: 20px; }
+      
+      /* Buttons */
+      .btn { padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: transform 0.1s; }
+      .btn:active { transform: scale(0.98); }
+      .btn-primary { background: #4f46e5; color: white; }
+      .btn-danger { background: #ef4444; color: white; }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      /* Inputs */
+      input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; margin-top: 5px; }
+      .form-group { margin-bottom: 15px; }
+      label { font-weight: 600; font-size: 0.9rem; color: #475569; }
+
+      /* Timer & Stats */
+      .timer-display { font-size: 3rem; font-family: monospace; text-align: center; font-weight: 700; margin: 10px 0; }
+      .timer-display.running { color: #ef4444; }
+      .stats-row { display: flex; gap: 10px; }
+      .stat-box { flex: 1; background: #f1f5f9; padding: 10px; text-align: center; border-radius: 6px; }
+      .stat-val { font-size: 1.5rem; font-weight: 700; color: #4f46e5; }
+
+      /* Dropdown */
+      .multi-select { position: relative; }
+      .dropdown { display: none; position: absolute; width: 100%; max-height: 200px; overflow-y: auto; background: white; border: 1px solid #cbd5e1; z-index: 10; border-radius: 6px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+      .dropdown.show { display: block; }
+      .dropdown-item { padding: 8px 12px; cursor: pointer; }
+      .dropdown-item:hover { background: #f1f5f9; }
+      .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+      .tag { background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; display: flex; align-items: center; gap: 5px; }
+      .tag span { cursor: pointer; font-weight: bold; }
+
+      /* Scoreboard */
+      .scoreboard-list { list-style: none; max-height: 500px; overflow-y: auto; }
+      .score-item { display: flex; align-items: center; padding: 10px; border-bottom: 1px solid #f1f5f9; }
+      .rank { width: 24px; height: 24px; background: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; margin-right: 10px; }
+      .rank.top-3 { background: #fcd34d; color: #78350f; }
+      .score-details { flex: 1; }
+      .score-name { font-weight: 600; font-size: 0.9rem; }
+      .score-meta { font-size: 0.75rem; color: #64748b; }
+      .score-val { font-weight: 700; color: #4f46e5; }
+
+      /* Utils */
+      .hidden { display: none; }
+      .loading { position: fixed; inset: 0; background: rgba(255,255,255,0.9); display: flex; justify-content: center; align-items: center; flex-direction: column; z-index: 99; }
+      .spinner { width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: #4f46e5; border-radius: 50%; animation: spin 1s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .status { padding: 10px; border-radius: 6px; margin-top: 10px; text-align: center; display: none; }
+      .status.success { background: #dcfce7; color: #166534; }
+      .status.error { background: #fee2e2; color: #991b1b; }
+      
+      @media (max-width: 1000px) { .content-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bg-anim"></div>
+
+  <!-- Loading Screen -->
+  <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <p style="margin-top:15px; font-weight:600;">Connecting to System...</p>
+  </div>
+
+  <div class="container hidden" id="app">
+      <div class="header">
+          <div>
+              <h2 style="color:#4f46e5;">Task Tracker</h2>
+              <div style="font-size:0.9rem; color:#64748b;">
+                  User: <span id="userDisplay">Guest</span>
+              </div>
+          </div>
+          <div>
+              <button class="btn btn-primary" id="startBtn">▶ Start</button>
+              <button class="btn btn-danger" onclick="location.reload()">↻</button>
+          </div>
+      </div>
+
+      <div class="content-grid">
+          <!-- LEFT COL -->
+          <div class="left-col">
+              <div class="card">
+                  <div class="timer-display" id="timer">00:00:00</div>
+                  <div class="stats-row">
+                      <div class="stat-box"><div class="stat-val" id="todayCount">0</div><div>Done Today</div></div>
+                      <div class="stat-box"><div class="stat-val" id="curDuration">00:00:00</div><div>Current</div></div>
+                  </div>
+                  <div id="statusMsg" class="status"></div>
+              </div>
+
+              <div class="card">
+                  <h3>Task Details</h3>
+                  <form id="taskForm">
+                      <div class="form-group">
+                          <label>YouTube Link *</label>
+                          <input type="url" id="ytLink" required disabled>
+                      </div>
+                      <div class="form-group">
+                          <label>Comments *</label>
+                          <div class="multi-select">
+                              <input type="text" id="commentSearch" placeholder="Search comments..." disabled>
+                              <div class="dropdown" id="commentDropdown"></div>
+                          </div>
+                          <div class="tags" id="selectedTags"></div>
+                      </div>
+                      <div class="form-group">
+                          <label>Screenshot</label>
+                          <input type="url" id="screenLink" disabled>
+                      </div>
+                      <div class="form-group">
+                          <label>Brand Name *</label>
+                          <input type="text" id="brandName" required disabled>
+                      </div>
+                      <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%" disabled>Submit Task</button>
+                      <button type="button" class="btn btn-danger" id="resetBtn" style="width:100%; margin-top:10px;">Reset</button>
+                  </form>
+              </div>
+          </div>
+
+          <!-- MIDDLE COL -->
+          <div class="mid-col">
+              <div class="card hidden" id="videoCard">
+                  <h3>Preview</h3>
+                  <iframe id="videoFrame" style="width:100%; aspect-ratio:16/9; border:none; border-radius:6px; margin-top:10px;"></iframe>
+              </div>
+              <div class="card">
+                  <h3>History</h3>
+                  <div id="reportList" style="margin-top:10px; font-size:0.9rem; color:#64748b;">Enter link to see history...</div>
+              </div>
+          </div>
+
+          <!-- RIGHT COL -->
+          <div class="right-col">
+              <div class="card" style="height:100%;">
+                  <h3>🏆 Scoreboard</h3>
+                  <ul class="scoreboard-list" id="scoreList">
+                      <li style="padding:10px; text-align:center;">Loading...</li>
+                  </ul>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <script>
+      // ============================================
+      // CONFIGURATION: PASTE GOOGLE WEB APP URL HERE
+      // ============================================
+      const API_URL = "https://script.google.com/a/macros/google.com/s/AKfycbyAmkkupBSy6uQhkXBgEzKSdZQiTsCZSbgTwvDyMUmCNoO9oFjCi6oN9hjWtjLdGxewOA/exec"; 
+
+      // --- APP LOGIC ---
+      const state = {
+          user: { email: 'guest@example.com' }, // Netlify can't auto-detect email, defaulting to guest
+          startTime: null,
+          timerInterval: null,
+          comments: [],
+          selectedComments: [],
+          running: false
+      };
+
+      // --- API HELPER (Fetch replacement for google.script.run) ---
+      async function callApi(action, params = {}) {
+          if (API_URL.includes("PASTE_YOUR")) {
+              alert("Setup Error: You forgot to paste the Google Web App URL in index.html line 197");
+              return null;
+          }
+          try {
+              const res = await fetch(API_URL, {
+                  method: 'POST',
+                  body: JSON.stringify({ action, params })
+              });
+              const data = await res.json();
+              if (data.error) throw new Error(data.error);
+              return data;
+          } catch (e) {
+              console.error(e);
+              showStatus(e.message, 'error');
+              return null;
+          }
+      }
+
+      // --- INITIALIZATION ---
+      async function init() {
+          // 1. Simulate Auth (Prompt user or hardcode for now)
+          const savedEmail = localStorage.getItem('taskUserEmail');
+          if (savedEmail) {
+              state.user.email = savedEmail;
+          } else {
+              const email = prompt("Enter your email for tracking:", "user@example.com");
+              if (email) {
+                  state.user.email = email;
+                  localStorage.setItem('taskUserEmail', email);
+              }
+          }
+          document.getElementById('userDisplay').textContent = state.user.email;
+
+          // 2. Load Data
+          const [comments, stats, scores] = await Promise.all([
+              callApi('getCommentOptions'),
+              callApi('getTaskStats', { userEmail: state.user.email }),
+              callApi('getRealUsersScoreboard')
+          ]);
+
+          state.comments = comments || [];
+          renderDropdown('');
+          
+          if(stats) document.getElementById('todayCount').textContent = stats.userTasks;
+          renderScoreboard(scores || []);
+
+          // 3. Show App
+          document.getElementById('loading').classList.add('hidden');
+          document.getElementById('app').classList.remove('hidden');
+
+          // 4. Start Polling Scoreboard
+          setInterval(async () => {
+              const s = await callApi('getRealUsersScoreboard');
+              if(s) renderScoreboard(s);
+          }, 15000);
+      }
+
+      // --- EVENT LISTENERS ---
+      document.getElementById('startBtn').onclick = startTask;
+      document.getElementById('resetBtn').onclick = resetForm;
+      document.getElementById('taskForm').onsubmit = submitTask;
+      
+      const ytInput = document.getElementById('ytLink');
+      ytInput.onblur = async () => {
+          const url = ytInput.value;
+          if(!url) return;
+          const id = (url.match(/(?:v=|\/)([\w-]{11})/) || [])[1];
+          if(id) {
+              document.getElementById('videoFrame').src = `https://www.youtube.com/embed/${id}`;
+              document.getElementById('videoCard').classList.remove('hidden');
+          }
+          // Load History
+          const reports = await callApi('getRecentEntries', { videoLink: url });
+          const list = document.getElementById('reportList');
+          list.innerHTML = reports && reports.length ? 
+              reports.map(r => `<div style="padding:5px; border-bottom:1px solid #eee"><strong>${r.ldap}</strong>: ${r.comments}</div>`).join('') : 
+              "No recent reports.";
+      };
+
+      // Comments Logic
+      const cSearch = document.getElementById('commentSearch');
+      cSearch.onfocus = () => document.getElementById('commentDropdown').classList.add('show');
+      cSearch.oninput = (e) => renderDropdown(e.target.value);
+      
+      // Close dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+          if(!e.target.closest('.multi-select')) document.getElementById('commentDropdown').classList.remove('show');
+      });
+
+      // --- FUNCTIONS ---
+
+      function startTask() {
+          state.running = true;
+          state.startTime = new Date();
+          document.getElementById('startBtn').disabled = true;
+          toggleInputs(false);
+          document.getElementById('timer').classList.add('running');
+          
+          state.timerInterval = setInterval(() => {
+              const diff = new Date(new Date() - state.startTime);
+              const str = diff.toISOString().substr(11, 8);
+              document.getElementById('timer').textContent = str;
+              document.getElementById('curDuration').textContent = str;
+          }, 1000);
+      }
+
+      async function submitTask(e) {
+          e.preventDefault();
+          if(!state.selectedComments.length) return alert("Select a comment");
+          
+          clearInterval(state.timerInterval);
+          const btn = document.getElementById('submitBtn');
+          btn.innerHTML = "Submitting...";
+          btn.disabled = true;
+
+          const endTime = new Date();
+          const taskData = {
+              ytVideoLink: document.getElementById('ytLink').value,
+              brandName: document.getElementById('brandName').value,
+              userEmail: state.user.email,
+              comments: state.selectedComments.join(', '),
+              screenshot: document.getElementById('screenLink').value,
+              startTime: state.startTime.toLocaleTimeString(),
+              endTime: endTime.toLocaleTimeString(),
+              duration: document.getElementById('curDuration').textContent
+          };
+
+          const res = await callApi('submitTask', { taskData });
+          
+          if(res && res.success) {
+              showStatus("Task Submitted!", 'success');
+              // Update Stats
+              const cur = parseInt(document.getElementById('todayCount').textContent);
+              document.getElementById('todayCount').textContent = cur + 1;
+              resetForm();
+          } else {
+              showStatus("Failed", 'error');
+              btn.disabled = false;
+              btn.innerHTML = "Submit Task";
+          }
+      }
+
+      function resetForm() {
+          clearInterval(state.timerInterval);
+          state.running = false;
+          state.startTime = null;
+          state.selectedComments = [];
+          
+          document.getElementById('taskForm').reset();
+          document.getElementById('selectedTags').innerHTML = '';
+          toggleInputs(true);
+          document.getElementById('startBtn').disabled = false;
+          document.getElementById('timer').classList.remove('running');
+          document.getElementById('timer').textContent = "00:00:00";
+          document.getElementById('submitBtn').innerHTML = "Submit Task";
+          document.getElementById('videoCard').classList.add('hidden');
+          document.getElementById('reportList').textContent = "Enter link to see history...";
+      }
+
+      function toggleInputs(disabled) {
+          ['ytLink', 'commentSearch', 'screenLink', 'brandName', 'submitBtn'].forEach(id => {
+              document.getElementById(id).disabled = disabled;
+          });
+      }
+
+      function renderDropdown(filter) {
+          const dd = document.getElementById('commentDropdown');
+          const opts = state.comments.filter(c => c.toLowerCase().includes(filter.toLowerCase()));
+          dd.innerHTML = opts.map(c => `<div class="dropdown-item" onclick="toggleComment('${c}')">${c}</div>`).join('');
+      }
+
+      window.toggleComment = (c) => {
+          if(state.selectedComments.includes(c)) return;
+          state.selectedComments.push(c);
+          renderTags();
+          document.getElementById('commentSearch').value = '';
+          document.getElementById('commentDropdown').classList.remove('show');
+      };
+
+      window.removeTag = (c) => {
+          state.selectedComments = state.selectedComments.filter(x => x !== c);
+          renderTags();
+      };
+
+      function renderTags() {
+          document.getElementById('selectedTags').innerHTML = state.selectedComments.map(c => 
+              `<div class="tag">${c} <span onclick="removeTag('${c}')">×</span></div>`
+          ).join('');
+      }
+
+      function renderScoreboard(users) {
+          const list = document.getElementById('scoreList');
+          if(!users.length) { list.innerHTML = '<li style="padding:10px;">No Data</li>'; return; }
+          list.innerHTML = users.map((u, i) => `
+              <li class="score-item">
+                  <div class="rank ${i < 3 ? 'top-3' : ''}">${i+1}</div>
+                  <div class="score-details">
+                      <div class="score-name">${u.name || u.email}</div>
+                      <div class="score-meta">Tasks: ${u.tasksToday}</div>
+                  </div>
+                  <div class="score-val">${u.tasksToday}</div>
+              </li>
+          `).join('');
+      }
+
+      function showStatus(msg, type) {
+          const el = document.getElementById('statusMsg');
+          el.textContent = msg;
+          el.className = `status ${type}`;
+          el.style.display = 'block';
+          setTimeout(() => el.style.display = 'none', 3000);
+      }
+
+      // Run
+      init();
+  </script>
+</body>
+</html>
