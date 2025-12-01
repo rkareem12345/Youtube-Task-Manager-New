@@ -1,396 +1,477 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Task Tracker</title>
-  <style>
-      /* OPTIMIZED CSS */
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #333; min-height: 100vh; }
-      .bg-anim { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%); }
-      .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
-      
-      /* Header & Cards */
-      .header { background: white; padding: 15px 25px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-      .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-      
-      /* Grid Layout */
-      .content-grid { display: grid; grid-template-columns: 1fr 1fr 300px; gap: 20px; }
-      
-      /* Buttons */
-      .btn { padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: transform 0.1s; }
-      .btn:active { transform: scale(0.98); }
-      .btn-primary { background: #4f46e5; color: white; }
-      .btn-danger { background: #ef4444; color: white; }
-      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Tracker</title>
+    <style>
+        /* DARK MODE TECH THEME */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+        
+        /* Background Animation */
+        .bg { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%); }
+        .grid-lines { position: absolute; width: 100%; height: 100%; background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px); background-size: 30px 30px; }
 
-      /* Inputs */
-      input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; margin-top: 5px; }
-      .form-group { margin-bottom: 15px; }
-      label { font-weight: 600; font-size: 0.9rem; color: #475569; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* UI Components */
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; }
+        
+        h2, h3 { color: #818cf8; margin-bottom: 15px; }
+        
+        /* Inputs & Buttons */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #94a3b8; font-size: 0.9rem; }
+        input { width: 100%; padding: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; outline: none; transition: border-color 0.2s; }
+        input:focus { border-color: #818cf8; }
+        input:disabled { opacity: 0.5; cursor: not-allowed; }
 
-      /* Timer & Stats */
-      .timer-display { font-size: 3rem; font-family: monospace; text-align: center; font-weight: 700; margin: 10px 0; }
-      .timer-display.running { color: #ef4444; }
-      .stats-row { display: flex; gap: 10px; }
-      .stat-box { flex: 1; background: #f1f5f9; padding: 10px; text-align: center; border-radius: 6px; }
-      .stat-val { font-size: 1.5rem; font-weight: 700; color: #4f46e5; }
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, #4f46e5, #4338ca); color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn:disabled { opacity: 0.6; transform: none; cursor: not-allowed; }
 
-      /* Dropdown */
-      .multi-select { position: relative; }
-      .dropdown { display: none; position: absolute; width: 100%; max-height: 200px; overflow-y: auto; background: white; border: 1px solid #cbd5e1; z-index: 10; border-radius: 6px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
-      .dropdown.show { display: block; }
-      .dropdown-item { padding: 8px 12px; cursor: pointer; }
-      .dropdown-item:hover { background: #f1f5f9; }
-      .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-      .tag { background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; display: flex; align-items: center; gap: 5px; }
-      .tag span { cursor: pointer; font-weight: bold; }
+        /* Layout */
+        .content-grid { display: grid; grid-template-columns: 1fr 1fr 300px; gap: 20px; }
+        
+        /* Stats & Timer */
+        .timer-display { font-size: 3.5rem; font-family: 'Courier New', monospace; font-weight: bold; text-align: center; margin: 20px 0; color: #e2e8f0; text-shadow: 0 0 10px rgba(79, 70, 229, 0.3); }
+        .timer-display.running { color: #fb7185; animation: pulse 1s infinite; }
+        @keyframes pulse { 50% { opacity: 0.7; } }
+        
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .stat-box { background: #0f172a; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
+        .stat-val { font-size: 1.5rem; font-weight: bold; color: #818cf8; }
 
-      /* Scoreboard */
-      .scoreboard-list { list-style: none; max-height: 500px; overflow-y: auto; }
-      .score-item { display: flex; align-items: center; padding: 10px; border-bottom: 1px solid #f1f5f9; }
-      .rank { width: 24px; height: 24px; background: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; margin-right: 10px; }
-      .rank.top-3 { background: #fcd34d; color: #78350f; }
-      .score-details { flex: 1; }
-      .score-name { font-weight: 600; font-size: 0.9rem; }
-      .score-meta { font-size: 0.75rem; color: #64748b; }
-      .score-val { font-weight: 700; color: #4f46e5; }
+        /* Dropdown */
+        .multi-select { position: relative; }
+        .dropdown { display: none; position: absolute; top: 100%; width: 100%; max-height: 200px; overflow-y: auto; background: #1e293b; border: 1px solid #334155; z-index: 100; border-radius: 8px; margin-top: 5px; }
+        .dropdown.show { display: block; }
+        .dropdown-item { padding: 10px; cursor: pointer; border-bottom: 1px solid #334155; }
+        .dropdown-item:hover { background: #334155; }
+        
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .tag { background: #4338ca; padding: 5px 10px; border-radius: 20px; font-size: 0.85rem; display: flex; align-items: center; gap: 5px; }
+        .tag span { cursor: pointer; font-weight: bold; }
 
-      /* Utils */
-      .hidden { display: none; }
-      .loading { position: fixed; inset: 0; background: rgba(255,255,255,0.9); display: flex; justify-content: center; align-items: center; flex-direction: column; z-index: 99; }
-      .spinner { width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: #4f46e5; border-radius: 50%; animation: spin 1s linear infinite; }
-      @keyframes spin { to { transform: rotate(360deg); } }
-      .status { padding: 10px; border-radius: 6px; margin-top: 10px; text-align: center; display: none; }
-      .status.success { background: #dcfce7; color: #166534; }
-      .status.error { background: #fee2e2; color: #991b1b; }
-      
-      @media (max-width: 1000px) { .content-grid { grid-template-columns: 1fr; } }
-  </style>
+        /* Scoreboard */
+        .score-list { list-style: none; max-height: 500px; overflow-y: auto; }
+        .score-item { display: flex; align-items: center; padding: 12px; border-bottom: 1px solid #334155; }
+        .rank { width: 28px; height: 28px; background: #334155; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 12px; }
+        .rank.top-1 { background: #fbbf24; color: #1e293b; box-shadow: 0 0 10px rgba(251, 191, 36, 0.5); }
+        .rank.top-2 { background: #94a3b8; color: #1e293b; }
+        .rank.top-3 { background: #b45309; color: white; }
+        .score-info { flex: 1; }
+        .score-val { font-weight: bold; color: #818cf8; font-size: 1.1rem; }
+
+        /* Loading & Status */
+        .hidden { display: none !important; }
+        .loading-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 999; }
+        .spinner { width: 50px; height: 50px; border: 4px solid #334155; border-top-color: #818cf8; border-radius: 50%; animation: spin 1s infinite linear; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .status-msg { margin-top: 15px; padding: 10px 20px; border-radius: 6px; text-align: center; display: none; }
+        .status-msg.success { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+        .status-msg.error { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+
+        @media (max-width: 1000px) { .content-grid { grid-template-columns: 1fr; } }
+    </style>
 </head>
 <body>
-  <div class="bg-anim"></div>
+    <div class="bg"><div class="grid-lines"></div></div>
 
-  <!-- Loading Screen -->
-  <div id="loading" class="loading">
-      <div class="spinner"></div>
-      <p style="margin-top:15px; font-weight:600;">Connecting to System...</p>
-  </div>
+    <!-- LOADING SCREEN -->
+    <div id="loading" class="loading-overlay">
+        <div class="spinner"></div>
+        <h3 style="margin-top: 20px;">Initializing...</h3>
+        <p id="loadingText" style="color: #94a3b8;">Connecting to Google Database...</p>
+    </div>
 
-  <div class="container hidden" id="app">
-      <div class="header">
-          <div>
-              <h2 style="color:#4f46e5;">Task Tracker</h2>
-              <div style="font-size:0.9rem; color:#64748b;">
-                  User: <span id="userDisplay">Guest</span>
-              </div>
-          </div>
-          <div>
-              <button class="btn btn-primary" id="startBtn">▶ Start</button>
-              <button class="btn btn-danger" onclick="location.reload()">↻</button>
-          </div>
-      </div>
+    <!-- MAIN APP -->
+    <div id="app" class="container hidden">
+        <div class="header">
+            <div>
+                <h2>🚀 Task Tracker</h2>
+                <div style="color: #94a3b8; font-size: 0.9rem;">
+                    Logged in as: <span id="userDisplay" style="color: #e2e8f0; font-weight: bold;">...</span>
+                    <a href="#" onclick="changeUser()" style="color: #818cf8; margin-left: 10px; font-size: 0.8rem;">(Change)</a>
+                </div>
+            </div>
+            <div>
+                <button class="btn btn-primary" id="startBtn">▶ Start Task</button>
+                <button class="btn btn-danger" onclick="location.reload()">↻ Refresh</button>
+            </div>
+        </div>
 
-      <div class="content-grid">
-          <!-- LEFT COL -->
-          <div class="left-col">
-              <div class="card">
-                  <div class="timer-display" id="timer">00:00:00</div>
-                  <div class="stats-row">
-                      <div class="stat-box"><div class="stat-val" id="todayCount">0</div><div>Done Today</div></div>
-                      <div class="stat-box"><div class="stat-val" id="curDuration">00:00:00</div><div>Current</div></div>
-                  </div>
-                  <div id="statusMsg" class="status"></div>
-              </div>
+        <div class="content-grid">
+            <!-- LEFT PANEL: TIMER & FORM -->
+            <div class="left-panel">
+                <div class="card">
+                    <div class="timer-display" id="timer">00:00:00</div>
+                    <div class="stats-row">
+                        <div class="stat-box">
+                            <div class="stat-val" id="todayCount">0</div>
+                            <div style="font-size:0.8rem; color:#94a3b8;">TASKS TODAY</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-val" id="currentDuration">00:00:00</div>
+                            <div style="font-size:0.8rem; color:#94a3b8;">CURRENT TIME</div>
+                        </div>
+                    </div>
+                    <div id="statusMsg" class="status-msg"></div>
+                </div>
 
-              <div class="card">
-                  <h3>Task Details</h3>
-                  <form id="taskForm">
-                      <div class="form-group">
-                          <label>YouTube Link *</label>
-                          <input type="url" id="ytLink" required disabled>
-                      </div>
-                      <div class="form-group">
-                          <label>Comments *</label>
-                          <div class="multi-select">
-                              <input type="text" id="commentSearch" placeholder="Search comments..." disabled>
-                              <div class="dropdown" id="commentDropdown"></div>
-                          </div>
-                          <div class="tags" id="selectedTags"></div>
-                      </div>
-                      <div class="form-group">
-                          <label>Screenshot</label>
-                          <input type="url" id="screenLink" disabled>
-                      </div>
-                      <div class="form-group">
-                          <label>Brand Name *</label>
-                          <input type="text" id="brandName" required disabled>
-                      </div>
-                      <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%" disabled>Submit Task</button>
-                      <button type="button" class="btn btn-danger" id="resetBtn" style="width:100%; margin-top:10px;">Reset</button>
-                  </form>
-              </div>
-          </div>
+                <div class="card">
+                    <h3>Task Details</h3>
+                    <form id="taskForm">
+                        <div class="form-group">
+                            <label>YouTube Link *</label>
+                            <input type="url" id="ytLink" placeholder="https://youtube.com/..." required disabled>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Comments *</label>
+                            <div class="multi-select">
+                                <input type="text" id="commentSearch" placeholder="Type to search..." disabled>
+                                <div class="dropdown" id="commentDropdown"></div>
+                            </div>
+                            <div class="tags" id="selectedTags"></div>
+                        </div>
 
-          <!-- MIDDLE COL -->
-          <div class="mid-col">
-              <div class="card hidden" id="videoCard">
-                  <h3>Preview</h3>
-                  <iframe id="videoFrame" style="width:100%; aspect-ratio:16/9; border:none; border-radius:6px; margin-top:10px;"></iframe>
-              </div>
-              <div class="card">
-                  <h3>History</h3>
-                  <div id="reportList" style="margin-top:10px; font-size:0.9rem; color:#64748b;">Enter link to see history...</div>
-              </div>
-          </div>
+                        <div class="form-group">
+                            <label>Screenshot URL</label>
+                            <input type="url" id="screenLink" placeholder="https://prnt.sc/..." disabled>
+                        </div>
 
-          <!-- RIGHT COL -->
-          <div class="right-col">
-              <div class="card" style="height:100%;">
-                  <h3>🏆 Scoreboard</h3>
-                  <ul class="scoreboard-list" id="scoreList">
-                      <li style="padding:10px; text-align:center;">Loading...</li>
-                  </ul>
-              </div>
-          </div>
-      </div>
-  </div>
+                        <div class="form-group">
+                            <label>Brand Name *</label>
+                            <input type="text" id="brandName" placeholder="Brand Name" required disabled>
+                        </div>
 
-  <script>
-      // ============================================
-      // CONFIGURATION: PASTE GOOGLE WEB APP URL HERE
-      // ============================================
-      const API_URL = "https://script.google.com/a/macros/google.com/s/AKfycbyAmkkupBSy6uQhkXBgEzKSdZQiTsCZSbgTwvDyMUmCNoO9oFjCi6oN9hjWtjLdGxewOA/exec"; 
+                        <button type="submit" class="btn btn-primary" id="submitBtn" style="width: 100%;" disabled>Submit Task</button>
+                        <button type="button" class="btn btn-danger" id="resetBtn" style="width: 100%; margin-top: 10px;">Reset Form</button>
+                    </form>
+                </div>
+            </div>
 
-      // --- APP LOGIC ---
-      const state = {
-          user: { email: 'guest@example.com' }, // Netlify can't auto-detect email, defaulting to guest
-          startTime: null,
-          timerInterval: null,
-          comments: [],
-          selectedComments: [],
-          running: false
-      };
+            <!-- MIDDLE PANEL: HISTORY & PREVIEW -->
+            <div class="middle-panel">
+                <div class="card hidden" id="previewCard">
+                    <h3>Video Preview</h3>
+                    <iframe id="videoFrame" style="width: 100%; aspect-ratio: 16/9; border: none; border-radius: 8px;"></iframe>
+                </div>
+                <div class="card">
+                    <h3>Recent Reports</h3>
+                    <div id="reportList" style="color: #94a3b8; font-size: 0.9rem;">
+                        Enter a YouTube link above to see past entries...
+                    </div>
+                </div>
+            </div>
 
-      // --- API HELPER (Fetch replacement for google.script.run) ---
-      async function callApi(action, params = {}) {
-          if (API_URL.includes("PASTE_YOUR")) {
-              alert("Setup Error: You forgot to paste the Google Web App URL in index.html line 197");
-              return null;
-          }
-          try {
-              const res = await fetch(API_URL, {
-                  method: 'POST',
-                  body: JSON.stringify({ action, params })
-              });
-              const data = await res.json();
-              if (data.error) throw new Error(data.error);
-              return data;
-          } catch (e) {
-              console.error(e);
-              showStatus(e.message, 'error');
-              return null;
-          }
-      }
+            <!-- RIGHT PANEL: SCOREBOARD -->
+            <div class="right-panel">
+                <div class="card" style="height: 100%; max-height: 800px; display: flex; flex-direction: column;">
+                    <h3>🏆 Live Scoreboard</h3>
+                    <ul class="score-list" id="scoreList">
+                        <li style="padding: 10px; text-align: center; color: #94a3b8;">Loading scores...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
 
-      // --- INITIALIZATION ---
-      async function init() {
-          // 1. Simulate Auth (Prompt user or hardcode for now)
-          const savedEmail = localStorage.getItem('taskUserEmail');
-          if (savedEmail) {
-              state.user.email = savedEmail;
-          } else {
-              const email = prompt("Enter your email for tracking:", "user@example.com");
-              if (email) {
-                  state.user.email = email;
-                  localStorage.setItem('taskUserEmail', email);
-              }
-          }
-          document.getElementById('userDisplay').textContent = state.user.email;
+    <script>
+        // ============================================
+        // 1. CONFIGURATION
+        // ============================================
+        // 👇 PASTE YOUR NEW GOOGLE SCRIPT URL INSIDE THE QUOTES 👇
+        const API_URL = "https://script.google.com/macros/s/AKfycbz_s0R7i1-X3jT7v5v5j9eK5l5j9eK5l5j9eK5l5j9eK5l5/exec"; // REPLACE THIS!
 
-          // 2. Load Data
-          const [comments, stats, scores] = await Promise.all([
-              callApi('getCommentOptions'),
-              callApi('getTaskStats', { userEmail: state.user.email }),
-              callApi('getRealUsersScoreboard')
-          ]);
+        // ============================================
+        // 2. CORE LOGIC
+        // ============================================
+        const state = {
+            userEmail: null,
+            startTime: null,
+            timerInterval: null,
+            comments: [],
+            selectedComments: [],
+            running: false
+        };
 
-          state.comments = comments || [];
-          renderDropdown('');
-          
-          if(stats) document.getElementById('todayCount').textContent = stats.userTasks;
-          renderScoreboard(scores || []);
+        // --- THE ROBUST FETCH FUNCTION (Fixes the "Connecting..." freeze) ---
+        async function callApi(action, params = {}) {
+            if(API_URL.includes("REPLACE THIS")) {
+                alert("CRITICAL ERROR: You didn't paste your Google Script URL in index.html line 185!");
+                return;
+            }
 
-          // 3. Show App
-          document.getElementById('loading').classList.add('hidden');
-          document.getElementById('app').classList.remove('hidden');
+            try {
+                // We use 'text/plain' to prevent CORS preflight blocks
+                const response = await fetch(API_URL, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action, params })
+                });
 
-          // 4. Start Polling Scoreboard
-          setInterval(async () => {
-              const s = await callApi('getRealUsersScoreboard');
-              if(s) renderScoreboard(s);
-          }, 15000);
-      }
+                const text = await response.text();
+                const data = JSON.parse(text);
 
-      // --- EVENT LISTENERS ---
-      document.getElementById('startBtn').onclick = startTask;
-      document.getElementById('resetBtn').onclick = resetForm;
-      document.getElementById('taskForm').onsubmit = submitTask;
-      
-      const ytInput = document.getElementById('ytLink');
-      ytInput.onblur = async () => {
-          const url = ytInput.value;
-          if(!url) return;
-          const id = (url.match(/(?:v=|\/)([\w-]{11})/) || [])[1];
-          if(id) {
-              document.getElementById('videoFrame').src = `https://www.youtube.com/embed/${id}`;
-              document.getElementById('videoCard').classList.remove('hidden');
-          }
-          // Load History
-          const reports = await callApi('getRecentEntries', { videoLink: url });
-          const list = document.getElementById('reportList');
-          list.innerHTML = reports && reports.length ? 
-              reports.map(r => `<div style="padding:5px; border-bottom:1px solid #eee"><strong>${r.ldap}</strong>: ${r.comments}</div>`).join('') : 
-              "No recent reports.";
-      };
+                if (data.error) throw new Error(data.error);
+                return data;
 
-      // Comments Logic
-      const cSearch = document.getElementById('commentSearch');
-      cSearch.onfocus = () => document.getElementById('commentDropdown').classList.add('show');
-      cSearch.oninput = (e) => renderDropdown(e.target.value);
-      
-      // Close dropdown when clicking outside
-      document.addEventListener('click', (e) => {
-          if(!e.target.closest('.multi-select')) document.getElementById('commentDropdown').classList.remove('show');
-      });
+            } catch (error) {
+                console.error("API Error:", error);
+                throw error;
+            }
+        }
 
-      // --- FUNCTIONS ---
+        // --- INITIALIZATION ---
+        async function init() {
+            // 1. Identity Check
+            const storedEmail = localStorage.getItem('taskUserEmail');
+            if (storedEmail) {
+                state.userEmail = storedEmail;
+            } else {
+                // Hide loading to show prompt
+                document.getElementById('loading').classList.add('hidden');
+                const email = prompt("Welcome! Please enter your email to track your tasks:");
+                if (email && email.includes('@')) {
+                    state.userEmail = email.trim();
+                    localStorage.setItem('taskUserEmail', state.userEmail);
+                    document.getElementById('loading').classList.remove('hidden'); // Show loading again
+                } else {
+                    alert("Email is required.");
+                    location.reload();
+                    return;
+                }
+            }
 
-      function startTask() {
-          state.running = true;
-          state.startTime = new Date();
-          document.getElementById('startBtn').disabled = true;
-          toggleInputs(false);
-          document.getElementById('timer').classList.add('running');
-          
-          state.timerInterval = setInterval(() => {
-              const diff = new Date(new Date() - state.startTime);
-              const str = diff.toISOString().substr(11, 8);
-              document.getElementById('timer').textContent = str;
-              document.getElementById('curDuration').textContent = str;
-          }, 1000);
-      }
+            document.getElementById('userDisplay').textContent = state.userEmail;
 
-      async function submitTask(e) {
-          e.preventDefault();
-          if(!state.selectedComments.length) return alert("Select a comment");
-          
-          clearInterval(state.timerInterval);
-          const btn = document.getElementById('submitBtn');
-          btn.innerHTML = "Submitting...";
-          btn.disabled = true;
+            try {
+                // 2. Load Data in Parallel
+                const [comments, stats, scores] = await Promise.all([
+                    callApi('getCommentOptions'),
+                    callApi('getTaskStats', { userEmail: state.userEmail }),
+                    callApi('getRealUsersScoreboard')
+                ]);
 
-          const endTime = new Date();
-          const taskData = {
-              ytVideoLink: document.getElementById('ytLink').value,
-              brandName: document.getElementById('brandName').value,
-              userEmail: state.user.email,
-              comments: state.selectedComments.join(', '),
-              screenshot: document.getElementById('screenLink').value,
-              startTime: state.startTime.toLocaleTimeString(),
-              endTime: endTime.toLocaleTimeString(),
-              duration: document.getElementById('curDuration').textContent
-          };
+                // 3. Setup UI
+                state.comments = comments || [];
+                if (stats) document.getElementById('todayCount').textContent = stats.userTasks;
+                renderScoreboard(scores || []);
+                
+                // 4. Reveal App
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('app').classList.remove('hidden');
 
-          const res = await callApi('submitTask', { taskData });
-          
-          if(res && res.success) {
-              showStatus("Task Submitted!", 'success');
-              // Update Stats
-              const cur = parseInt(document.getElementById('todayCount').textContent);
-              document.getElementById('todayCount').textContent = cur + 1;
-              resetForm();
-          } else {
-              showStatus("Failed", 'error');
-              btn.disabled = false;
-              btn.innerHTML = "Submit Task";
-          }
-      }
+                // 5. Start Polling for Scores
+                setInterval(async () => {
+                    const s = await callApi('getRealUsersScoreboard');
+                    if(s) renderScoreboard(s);
+                }, 15000);
 
-      function resetForm() {
-          clearInterval(state.timerInterval);
-          state.running = false;
-          state.startTime = null;
-          state.selectedComments = [];
-          
-          document.getElementById('taskForm').reset();
-          document.getElementById('selectedTags').innerHTML = '';
-          toggleInputs(true);
-          document.getElementById('startBtn').disabled = false;
-          document.getElementById('timer').classList.remove('running');
-          document.getElementById('timer').textContent = "00:00:00";
-          document.getElementById('submitBtn').innerHTML = "Submit Task";
-          document.getElementById('videoCard').classList.add('hidden');
-          document.getElementById('reportList').textContent = "Enter link to see history...";
-      }
+            } catch (e) {
+                document.getElementById('loadingText').textContent = "Connection Failed: " + e.message;
+                document.getElementById('loadingText').style.color = "#ef4444";
+            }
+        }
 
-      function toggleInputs(disabled) {
-          ['ytLink', 'commentSearch', 'screenLink', 'brandName', 'submitBtn'].forEach(id => {
-              document.getElementById(id).disabled = disabled;
-          });
-      }
+        // --- TIMER FUNCTIONS ---
+        function startTask() {
+            state.running = true;
+            state.startTime = new Date();
+            document.getElementById('startBtn').disabled = true;
+            toggleInputs(false);
+            document.getElementById('timer').classList.add('running');
 
-      function renderDropdown(filter) {
-          const dd = document.getElementById('commentDropdown');
-          const opts = state.comments.filter(c => c.toLowerCase().includes(filter.toLowerCase()));
-          dd.innerHTML = opts.map(c => `<div class="dropdown-item" onclick="toggleComment('${c}')">${c}</div>`).join('');
-      }
+            state.timerInterval = setInterval(() => {
+                const diff = new Date(new Date() - state.startTime);
+                const str = diff.toISOString().substr(11, 8);
+                document.getElementById('timer').textContent = str;
+                document.getElementById('currentDuration').textContent = str;
+            }, 1000);
+        }
 
-      window.toggleComment = (c) => {
-          if(state.selectedComments.includes(c)) return;
-          state.selectedComments.push(c);
-          renderTags();
-          document.getElementById('commentSearch').value = '';
-          document.getElementById('commentDropdown').classList.remove('show');
-      };
+        // --- SUBMISSION FUNCTIONS ---
+        async function submitTask(e) {
+            e.preventDefault();
+            if (state.selectedComments.length === 0) return alert("Please select a comment.");
 
-      window.removeTag = (c) => {
-          state.selectedComments = state.selectedComments.filter(x => x !== c);
-          renderTags();
-      };
+            clearInterval(state.timerInterval);
+            const btn = document.getElementById('submitBtn');
+            btn.innerHTML = "Submitting...";
+            btn.disabled = true;
 
-      function renderTags() {
-          document.getElementById('selectedTags').innerHTML = state.selectedComments.map(c => 
-              `<div class="tag">${c} <span onclick="removeTag('${c}')">×</span></div>`
-          ).join('');
-      }
+            const endTime = new Date();
+            const taskData = {
+                ytVideoLink: document.getElementById('ytLink').value,
+                brandName: document.getElementById('brandName').value,
+                userEmail: state.userEmail,
+                comments: state.selectedComments.join(', '),
+                screenshot: document.getElementById('screenLink').value,
+                startTime: state.startTime.toLocaleTimeString(),
+                endTime: endTime.toLocaleTimeString(),
+                duration: document.getElementById('currentDuration').textContent
+            };
 
-      function renderScoreboard(users) {
-          const list = document.getElementById('scoreList');
-          if(!users.length) { list.innerHTML = '<li style="padding:10px;">No Data</li>'; return; }
-          list.innerHTML = users.map((u, i) => `
-              <li class="score-item">
-                  <div class="rank ${i < 3 ? 'top-3' : ''}">${i+1}</div>
-                  <div class="score-details">
-                      <div class="score-name">${u.name || u.email}</div>
-                      <div class="score-meta">Tasks: ${u.tasksToday}</div>
-                  </div>
-                  <div class="score-val">${u.tasksToday}</div>
-              </li>
-          `).join('');
-      }
+            try {
+                const res = await callApi('submitTask', { taskData });
+                if (res && res.success) {
+                    showStatus("Task Submitted Successfully!", "success");
+                    // Optimistic Update
+                    const countEl = document.getElementById('todayCount');
+                    countEl.textContent = parseInt(countEl.textContent) + 1;
+                    resetForm();
+                }
+            } catch (err) {
+                showStatus("Submission Failed: " + err.message, "error");
+                btn.disabled = false;
+                btn.innerHTML = "Submit Task";
+            }
+        }
 
-      function showStatus(msg, type) {
-          const el = document.getElementById('statusMsg');
-          el.textContent = msg;
-          el.className = `status ${type}`;
-          el.style.display = 'block';
-          setTimeout(() => el.style.display = 'none', 3000);
-      }
+        // --- HELPER FUNCTIONS ---
+        function resetForm() {
+            clearInterval(state.timerInterval);
+            state.running = false;
+            state.startTime = null;
+            state.selectedComments = [];
+            
+            document.getElementById('taskForm').reset();
+            document.getElementById('selectedTags').innerHTML = '';
+            toggleInputs(true);
+            
+            document.getElementById('timer').classList.remove('running');
+            document.getElementById('timer').textContent = "00:00:00";
+            document.getElementById('currentDuration').textContent = "00:00:00";
+            
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('submitBtn').innerHTML = "Submit Task";
+            
+            document.getElementById('previewCard').classList.add('hidden');
+            document.getElementById('reportList').textContent = "Enter a YouTube link above to see past entries...";
+        }
 
-      // Run
-      init();
-  </script>
+        function toggleInputs(disabled) {
+            const ids = ['ytLink', 'commentSearch', 'screenLink', 'brandName', 'submitBtn'];
+            ids.forEach(id => document.getElementById(id).disabled = disabled);
+        }
+
+        // --- UI RENDERING ---
+        function renderScoreboard(users) {
+            const list = document.getElementById('scoreList');
+            if (!users || users.length === 0) {
+                list.innerHTML = '<li style="padding:10px;text-align:center;color:#64748b">No active users today</li>';
+                return;
+            }
+            list.innerHTML = users.map((u, i) => `
+                <li class="score-item">
+                    <div class="rank ${i===0?'top-1':i===1?'top-2':i===2?'top-3':''}">${i+1}</div>
+                    <div class="score-info">
+                        <div style="font-weight:600; color:#e2e8f0">${u.name || u.email}</div>
+                        <div style="font-size:0.8rem; color:#64748b">${u.email}</div>
+                    </div>
+                    <div class="score-val">${u.tasksToday}</div>
+                </li>
+            `).join('');
+        }
+
+        function showStatus(msg, type) {
+            const el = document.getElementById('statusMsg');
+            el.textContent = msg;
+            el.className = `status-msg ${type}`;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 4000);
+        }
+
+        function changeUser() {
+            localStorage.removeItem('taskUserEmail');
+            location.reload();
+        }
+
+        // --- EVENT LISTENERS ---
+        document.getElementById('startBtn').onclick = startTask;
+        document.getElementById('resetBtn').onclick = resetForm;
+        document.getElementById('taskForm').onsubmit = submitTask;
+
+        // Video Link Handler
+        const ytInput = document.getElementById('ytLink');
+        let debounceTimer;
+        ytInput.oninput = () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(async () => {
+                const url = ytInput.value;
+                if(!url) return;
+                
+                // Preview
+                const id = (url.match(/(?:v=|\/)([\w-]{11})/) || [])[1];
+                if(id) {
+                    document.getElementById('videoFrame').src = `https://www.youtube.com/embed/${id}`;
+                    document.getElementById('previewCard').classList.remove('hidden');
+                }
+
+                // History
+                const reports = await callApi('getRecentEntries', { videoLink: url });
+                const list = document.getElementById('reportList');
+                if(reports && reports.length) {
+                    list.innerHTML = reports.map(r => `
+                        <div style="padding:10px; border-bottom:1px solid #334155; font-size:0.9rem;">
+                            <strong style="color:#818cf8">${r.ldap}</strong> <span style="color:#64748b">(${r.date})</span><br>
+                            ${r.comments}
+                        </div>
+                    `).join('');
+                } else {
+                    list.textContent = "No previous reports found for this video.";
+                }
+            }, 500);
+        };
+
+        // Comments Dropdown
+        const cSearch = document.getElementById('commentSearch');
+        cSearch.onfocus = () => {
+            renderDropdown('');
+            document.getElementById('commentDropdown').classList.add('show');
+        };
+        cSearch.oninput = (e) => renderDropdown(e.target.value);
+
+        function renderDropdown(filter) {
+            const dd = document.getElementById('commentDropdown');
+            const filtered = state.comments.filter(c => c.toLowerCase().includes(filter.toLowerCase()));
+            dd.innerHTML = filtered.map(c => 
+                `<div class="dropdown-item" onclick="selectComment('${c}')">${c}</div>`
+            ).join('');
+        }
+
+        window.selectComment = (c) => {
+            if(!state.selectedComments.includes(c)) {
+                state.selectedComments.push(c);
+                document.getElementById('selectedTags').innerHTML = state.selectedComments.map(t => 
+                    `<div class="tag">${t} <span onclick="removeComment('${t}')">×</span></div>`
+                ).join('');
+            }
+            cSearch.value = '';
+            document.getElementById('commentDropdown').classList.remove('show');
+        };
+
+        window.removeComment = (c) => {
+            state.selectedComments = state.selectedComments.filter(t => t !== c);
+            document.getElementById('selectedTags').innerHTML = state.selectedComments.map(t => 
+                `<div class="tag">${t} <span onclick="removeComment('${t}')">×</span></div>`
+            ).join('');
+        };
+
+        document.addEventListener('click', (e) => {
+            if(!e.target.closest('.multi-select')) document.getElementById('commentDropdown').classList.remove('show');
+        });
+
+        // START
+        init();
+    </script>
 </body>
 </html>
